@@ -5,12 +5,15 @@
 #include <string>
 #include <algorithm>
 #include <iomanip>
+#include <limits>
+#include <unordered_map>
+#include <cctype>
 
 using namespace std;
 
 // =====================================================
 // STRUKTUR DATA PAKET WISATA
-// Data digunakan untuk Soal Nomor 1 dan Nomor 2
+// Data digunakan untuk Soal Nomor 1, 2, 3, dan 4
 // =====================================================
 
 struct Package {
@@ -18,6 +21,12 @@ struct Package {
     string name;
     string category;
     int price;
+};
+
+struct Booking {
+    int id;
+    vector<Package> packages;
+    int total;
 };
 
 // =====================================================
@@ -230,12 +239,259 @@ public:
 };
 
 // =====================================================
+// SOAL NOMOR 3
+// SEARCHING PAKET BERDASARKAN NAMA DESTINASI ATAU HARGA
+// =====================================================
+
+string hurufKecil(string text) {
+    transform(text.begin(), text.end(), text.begin(),
+        [](unsigned char character) {
+            return static_cast<char>(tolower(character));
+        }
+    );
+    return text;
+}
+
+void pencarianPaket() {
+    int pilihan;
+
+    cout << "\n=== PENCARIAN PAKET WISATA ===\n";
+    cout << "1. Berdasarkan nama destinasi/paket\n";
+    cout << "2. Berdasarkan kisaran harga\n";
+    cout << "0. Kembali\n";
+    cout << "Pilih: ";
+    cin >> pilihan;
+
+    if (pilihan == 0) {
+        return;
+    }
+
+    if (pilihan != 1 && pilihan != 2) {
+        cout << "\nPilihan tidak valid!\n";
+        return;
+    }
+
+    int metode;
+    cout << "Metode pencarian:\n";
+    cout << "1. Linear Search\n";
+    cout << "2. Binary Search\n";
+    cout << "Pilih: ";
+    cin >> metode;
+
+    if (metode != 1 && metode != 2) {
+        cout << "\nMetode pencarian tidak valid!\n";
+        return;
+    }
+
+    vector<Package> hasil;
+
+    if (pilihan == 1) {
+        string kataKunci;
+        cout << "Masukkan nama destinasi/paket: ";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        getline(cin, kataKunci);
+        kataKunci = hurufKecil(kataKunci);
+
+        if (kataKunci.empty()) {
+            cout << "\nKata kunci tidak boleh kosong!\n";
+            return;
+        }
+
+        if (metode == 1) {
+            for (const auto& paket : packages) {
+                if (hurufKecil(paket.name).find(kataKunci) != string::npos) {
+                    hasil.push_back(paket);
+                }
+            }
+        } else {
+            vector<Package> data = packages;
+            sort(data.begin(), data.end(),
+                [](const Package& a, const Package& b) {
+                    return hurufKecil(a.name) < hurufKecil(b.name);
+                }
+            );
+
+            auto posisi = lower_bound(data.begin(), data.end(), kataKunci,
+                [](const Package& paket, const string& nama) {
+                    return hurufKecil(paket.name) < nama;
+                }
+            );
+
+            if (posisi != data.end() && hurufKecil(posisi->name) == kataKunci) {
+                hasil.push_back(*posisi);
+            } else {
+                cout << "\nBinary Search nama memerlukan nama paket yang tepat.\n";
+            }
+        }
+    } else {
+        int hargaMinimum, hargaMaksimum;
+        cout << "Harga minimum (Rp): ";
+        cin >> hargaMinimum;
+        cout << "Harga maksimum (Rp): ";
+        cin >> hargaMaksimum;
+
+        if (hargaMinimum < 0 || hargaMaksimum < hargaMinimum) {
+            cout << "\nKisaran harga tidak valid!\n";
+            return;
+        }
+
+        if (metode == 1) {
+            for (const auto& paket : packages) {
+                if (paket.price >= hargaMinimum && paket.price <= hargaMaksimum) {
+                    hasil.push_back(paket);
+                }
+            }
+        } else {
+            vector<Package> data = packages;
+            sort(data.begin(), data.end(),
+                [](const Package& a, const Package& b) {
+                    return a.price < b.price;
+                }
+            );
+
+            auto awal = lower_bound(data.begin(), data.end(), hargaMinimum,
+                [](const Package& paket, int harga) {
+                    return paket.price < harga;
+                }
+            );
+            auto akhir = upper_bound(data.begin(), data.end(), hargaMaksimum,
+                [](int harga, const Package& paket) {
+                    return harga < paket.price;
+                }
+            );
+            hasil.assign(awal, akhir);
+        }
+    }
+
+    if (hasil.empty()) {
+        cout << "\nPaket tidak ditemukan pada kriteria tersebut.\n";
+    } else {
+        cout << "\nDitemukan " << hasil.size() << " paket.\n";
+        tampilkanPaket(hasil);
+    }
+}
+
+// =====================================================
+// SOAL NOMOR 4
+// MANAJEMEN ITINERARY DAN RIWAYAT BOOKING
+// =====================================================
+
+void tampilkanItinerary(const vector<Package>& itinerary) {
+    if (itinerary.empty()) {
+        cout << "\nItinerary masih kosong.\n";
+        return;
+    }
+
+    tampilkanPaket(itinerary);
+    int total = 0;
+    for (const auto& paket : itinerary) {
+        total += paket.price;
+    }
+    cout << "Total itinerary: Rp " << total << endl;
+}
+
+void tambahKeItinerary(vector<Package>& itinerary) {
+    int id;
+    cout << "\nMasukkan ID paket yang ingin ditambahkan: ";
+    cin >> id;
+
+    auto paket = find_if(packages.begin(), packages.end(),
+        [id](const Package& item) {
+            return item.id == id;
+        }
+    );
+
+    if (paket == packages.end()) {
+        cout << "\nPaket dengan ID " << id << " tidak ditemukan.\n";
+        return;
+    }
+
+    auto sudahAda = find_if(itinerary.begin(), itinerary.end(),
+        [id](const Package& item) {
+            return item.id == id;
+        }
+    );
+    if (sudahAda != itinerary.end()) {
+        cout << "\nPaket tersebut sudah ada di itinerary.\n";
+        return;
+    }
+
+    itinerary.push_back(*paket);
+    cout << "\nPaket berhasil ditambahkan ke itinerary.\n";
+}
+
+void hapusDariItinerary(vector<Package>& itinerary) {
+    int id;
+    cout << "\nMasukkan ID paket yang ingin dihapus: ";
+    cin >> id;
+
+    auto paket = find_if(itinerary.begin(), itinerary.end(),
+        [id](const Package& item) {
+            return item.id == id;
+        }
+    );
+
+    if (paket == itinerary.end()) {
+        cout << "\nPaket tersebut tidak ada di itinerary.\n";
+        return;
+    }
+
+    itinerary.erase(paket);
+    cout << "\nPaket berhasil dihapus dari itinerary.\n";
+}
+
+void checkout(vector<Package>& itinerary,
+              unordered_map<int, Booking>& riwayat,
+              int& idBookingBerikutnya) {
+    if (itinerary.empty()) {
+        cout << "\nItinerary kosong. Tambahkan paket sebelum checkout.\n";
+        return;
+    }
+
+    Booking booking;
+    booking.id = idBookingBerikutnya++;
+    booking.packages = itinerary;
+    booking.total = 0;
+    for (const auto& paket : booking.packages) {
+        booking.total += paket.price;
+    }
+
+    riwayat.emplace(booking.id, booking);
+    itinerary.clear();
+
+    cout << "\nPemesanan berhasil dikonfirmasi!\n";
+    cout << "ID Booking    : " << booking.id << endl;
+    cout << "Jumlah paket  : " << booking.packages.size() << endl;
+    cout << "Total harga   : Rp " << booking.total << endl;
+}
+
+void cariRiwayatBooking(const unordered_map<int, Booking>& riwayat) {
+    int id;
+    cout << "\nMasukkan ID Booking: ";
+    cin >> id;
+
+    auto booking = riwayat.find(id);
+    if (booking == riwayat.end()) {
+        cout << "\nBooking dengan ID " << id << " tidak ditemukan.\n";
+        return;
+    }
+
+    cout << "\n=== DETAIL BOOKING ===\n";
+    cout << "ID Booking: " << booking->second.id << endl;
+    tampilkanPaket(booking->second.packages);
+    cout << "Total harga: Rp " << booking->second.total << endl;
+}
+
+// =====================================================
 // MENU UTAMA
 // =====================================================
 
 int main() {
 
     HashTable hashTable;
+    vector<Package> itinerary;
+    unordered_map<int, Booking> riwayatBooking;
+    int idBookingBerikutnya = 1001;
 
     // Memasukkan seluruh paket ke Hash Table.
     for (const auto& p : packages) {
@@ -254,6 +510,8 @@ int main() {
 
         cout << "1. Sorting Paket Wisata (Soal 1)\n";
         cout << "2. Pencarian ID Paket (Soal 2)\n";
+        cout << "3. Pencarian Paket berdasarkan Nama/Harga (Soal 3)\n";
+        cout << "4. Manajemen Itinerary & Booking (Soal 4)\n";
         cout << "0. Keluar\n";
 
         cout << "Pilih Menu: ";
@@ -276,6 +534,44 @@ int main() {
 
                 break;
 
+            }
+
+            case 3:
+                pencarianPaket();
+                break;
+
+            case 4: {
+                int pilihanItinerary;
+
+                cout << "\n=== MANAJEMEN ITINERARY & BOOKING ===\n";
+                cout << "1. Tambah Paket ke Itinerary\n";
+                cout << "2. Hapus Paket dari Itinerary\n";
+                cout << "3. Lihat Itinerary\n";
+                cout << "4. Konfirmasi Pemesanan (Checkout)\n";
+                cout << "5. Detail Riwayat berdasarkan ID Booking\n";
+                cout << "Pilih: ";
+                cin >> pilihanItinerary;
+
+                switch (pilihanItinerary) {
+                    case 1:
+                        tambahKeItinerary(itinerary);
+                        break;
+                    case 2:
+                        hapusDariItinerary(itinerary);
+                        break;
+                    case 3:
+                        tampilkanItinerary(itinerary);
+                        break;
+                    case 4:
+                        checkout(itinerary, riwayatBooking, idBookingBerikutnya);
+                        break;
+                    case 5:
+                        cariRiwayatBooking(riwayatBooking);
+                        break;
+                    default:
+                        cout << "\nPilihan tidak valid!\n";
+                }
+                break;
             }
 
             case 0:

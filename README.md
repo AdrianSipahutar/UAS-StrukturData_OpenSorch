@@ -115,9 +115,4 @@ Hasil akhirnya menampilkan jalur shuttle bus terpilih, jumlah jalur, total jarak
 
 ## Video Presentasi
 
-Link YouTube: [Masukkan Link Video Presentasi]
-
----
-
-**Nusantara Tour & Travel**  
-*Explore Indonesia, Discover New Experiences.*
+Link YouTube: 

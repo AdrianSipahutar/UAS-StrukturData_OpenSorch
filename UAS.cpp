@@ -8,6 +8,8 @@
 #include <limits>
 #include <unordered_map>
 #include <cctype>
+#include <queue>
+#include <stack>
 
 using namespace std;
 
@@ -483,6 +485,136 @@ void cariRiwayatBooking(const unordered_map<int, Booking>& riwayat) {
 }
 
 // =====================================================
+// SOAL NOMOR 5
+// SIMULASI REKOMENDASI URUTAN KUNJUNGAN WISATA (BFS & DFS)
+// =====================================================
+
+struct TitikWisata {
+    int idPaket;
+    string nama;
+};
+
+void tambahJalur(vector<vector<int>>& graf, int u, int v) {
+    graf[u].push_back(v);
+    graf[v].push_back(u);
+}
+
+void traversalBFS(const vector<vector<int>>& graf, const vector<TitikWisata>& titik, int mulai) {
+    int n = static_cast<int>(graf.size());
+    vector<bool> visited(n, false);
+    queue<int> q;
+
+    visited[mulai] = true;
+    q.push(mulai);
+
+    cout << "\n=== REKOMENDASI URUTAN KUNJUNGAN (BFS) ===\n";
+    cout << "(Menelusuri lokasi terdekat per tahap/level dari Titik " << mulai << ")\n";
+
+    int langkah = 1;
+    while (!q.empty()) {
+        int curr = q.front();
+        q.pop();
+
+        cout << langkah++ << ". Titik " << curr << " - " << titik[curr].nama;
+        if (titik[curr].idPaket != 0) {
+            cout << " (ID: " << titik[curr].idPaket << ")";
+        }
+        cout << "\n";
+
+        for (int tetangga : graf[curr]) {
+            if (!visited[tetangga]) {
+                visited[tetangga] = true;
+                q.push(tetangga);
+            }
+        }
+    }
+}
+
+void traversalDFS(const vector<vector<int>>& graf, const vector<TitikWisata>& titik, int mulai) {
+    int n = static_cast<int>(graf.size());
+    vector<bool> visited(n, false);
+    stack<int> st;
+
+    st.push(mulai);
+
+    cout << "\n=== REKOMENDASI URUTAN KUNJUNGAN (DFS) ===\n";
+    cout << "(Menelusuri rute secara mendalam hingga ujung cabang dari Titik " << mulai << ")\n";
+
+    int langkah = 1;
+    while (!st.empty()) {
+        int curr = st.top();
+        st.pop();
+
+        if (visited[curr]) {
+            continue;
+        }
+        visited[curr] = true;
+
+        cout << langkah++ << ". Titik " << curr << " - " << titik[curr].nama;
+        if (titik[curr].idPaket != 0) {
+            cout << " (ID: " << titik[curr].idPaket << ")";
+        }
+        cout << "\n";
+
+        for (int i = static_cast<int>(graf[curr].size()) - 1; i >= 0; --i) {
+            int tetangga = graf[curr][i];
+            if (!visited[tetangga]) {
+                st.push(tetangga);
+            }
+        }
+    }
+}
+
+void simulasiRuteWisata() {
+    // Memetakan Titik 0 sebagai pusat dan 8 paket wisata dari packages sebagai Titik 1 s.d. 8
+    vector<TitikWisata> titik;
+    titik.push_back({0, "Bandara / Terminal Pusat"});
+
+    int jumlahDestinasi = min(8, static_cast<int>(packages.size()));
+    for (int i = 0; i < jumlahDestinasi; ++i) {
+        titik.push_back({packages[i].id, packages[i].name});
+    }
+
+    int jumlahTitik = static_cast<int>(titik.size());
+    vector<vector<int>> graf(jumlahTitik);
+
+    // Menyusun koneksi graf bercabang antar-titik wisata
+    tambahJalur(graf, 0, 1);
+    tambahJalur(graf, 0, 2);
+    tambahJalur(graf, 0, 3);
+    tambahJalur(graf, 1, 4);
+    tambahJalur(graf, 1, 5);
+    tambahJalur(graf, 2, 6);
+    tambahJalur(graf, 3, 7);
+    tambahJalur(graf, 3, 8);
+
+    cout << "\n============================================================\n";
+    cout << "    SIMULASI REKOMENDASI URUTAN KUNJUNGAN WISATA (GRAF)\n";
+    cout << "============================================================\n";
+    cout << "Daftar Titik Wisata & Koneksi Jalur:\n";
+    cout << "------------------------------------------------------------\n";
+
+    for (int i = 0; i < jumlahTitik; ++i) {
+        cout << "Titik " << i << " : " << titik[i].nama;
+        if (titik[i].idPaket != 0) {
+            cout << " (ID: " << titik[i].idPaket << ")";
+        }
+        cout << "\n   Terhubung ke -> ";
+
+        for (size_t j = 0; j < graf[i].size(); ++j) {
+            cout << "Titik " << graf[i][j];
+            if (j + 1 < graf[i].size()) {
+                cout << ", ";
+            }
+        }
+        cout << "\n";
+    }
+
+    traversalBFS(graf, titik, 0);
+    traversalDFS(graf, titik, 0);
+}
+
+// =====================================================
 // MENU UTAMA
 // =====================================================
 
@@ -512,6 +644,7 @@ int main() {
         cout << "2. Pencarian ID Paket (Soal 2)\n";
         cout << "3. Pencarian Paket berdasarkan Nama/Harga (Soal 3)\n";
         cout << "4. Manajemen Itinerary & Booking (Soal 4)\n";
+        cout << "5. Simulasi Rekomendasi Urutan Kunjungan Wisata (Soal 5)\n";
         cout << "0. Keluar\n";
 
         cout << "Pilih Menu: ";
@@ -573,6 +706,10 @@ int main() {
                 }
                 break;
             }
+
+            case 5:
+                simulasiRuteWisata();
+                break;
 
             case 0:
                 cout << "\nTerima kasih!\n";

@@ -226,7 +226,7 @@ public:
 
 // =====================================================
 // SOAL NOMOR 3
-// SEARCHING PAKET BERDASARKAN NAMA DESTINASI ATAU HARGA
+// SEARCHING PAKET BERDASARKAN NAMA DESTINASI ATAU HARGA 
 // =====================================================
 
 string hurufKecil(string text) {
@@ -731,6 +731,180 @@ void hitungRuteTerpendek() {
 }
 
 // =====================================================
+// SOAL NOMOR 7
+// PERENCANAAN JALUR SHUTTLE BUS WISATA
+// MINIMUM SPANNING TREE (ALGORITMA KRUSKAL + UNION-FIND)
+// =====================================================
+
+struct SisiJalur {
+    int u;
+    int v;
+    int jarakKm;
+};
+
+class DisjointSet {
+
+private:
+    vector<int> parent;
+    vector<int> peringkat;
+
+public:
+
+    DisjointSet(int n) : parent(n), peringkat(n, 0) {
+
+        for (int i = 0; i < n; ++i) {
+            parent[i] = i;
+        }
+
+    }
+
+    int cari(int x) {
+
+        if (parent[x] != x) {
+            parent[x] = cari(parent[x]);
+        }
+
+        return parent[x];
+
+    }
+
+    bool gabung(int a, int b) {
+
+        int akarA = cari(a);
+        int akarB = cari(b);
+
+        if (akarA == akarB) {
+            return false;
+        }
+
+        if (peringkat[akarA] < peringkat[akarB]) {
+            swap(akarA, akarB);
+        }
+
+        parent[akarB] = akarA;
+
+        if (peringkat[akarA] == peringkat[akarB]) {
+            peringkat[akarA]++;
+        }
+
+        return true;
+
+    }
+
+};
+
+void perencanaanJalurShuttle() {
+    vector<TitikWisata> titik;
+    titik.push_back({0, "Bandara / Terminal Pusat"});
+
+    int jumlahDestinasi = min(9, static_cast<int>(packages.size()));
+    for (int i = 0; i < jumlahDestinasi; ++i) {
+        titik.push_back({packages[i].id, packages[i].name});
+    }
+
+    int n = static_cast<int>(titik.size());
+
+    vector<SisiJalur> daftarJalur = {
+        {0, 1, 5},
+        {0, 2, 3},
+        {0, 4, 7},
+        {1, 3, 4},
+        {1, 5, 6},
+        {2, 4, 2},
+        {2, 6, 9},
+        {3, 5, 3},
+        {3, 7, 8},
+        {4, 6, 5},
+        {4, 8, 6},
+        {5, 7, 4},
+        {5, 9, 7},
+        {6, 8, 3},
+        {7, 9, 2},
+        {8, 9, 5}
+    };
+
+    cout << "\n============================================================\n";
+    cout << "    PERENCANAAN JALUR SHUTTLE BUS WISATA (MST - KRUSKAL)\n";
+    cout << "============================================================\n";
+    cout << "Daftar Titik Wisata:\n";
+    cout << "------------------------------------------------------------\n";
+    for (int i = 0; i < n; ++i) {
+        cout << "Titik " << i << " : " << titik[i].nama;
+        if (titik[i].idPaket != 0) {
+            cout << " (ID: " << titik[i].idPaket << ")";
+        }
+        cout << "\n";
+    }
+
+    cout << "\nDaftar Seluruh Jalur Kandidat:\n";
+    cout << "------------------------------------------------------------\n";
+    int totalSemuaJalur = 0;
+    for (const auto& j : daftarJalur) {
+        cout << "Titik " << j.u << " <--> Titik " << j.v
+             << " : " << j.jarakKm << " km\n";
+        totalSemuaJalur += j.jarakKm;
+    }
+
+    sort(daftarJalur.begin(), daftarJalur.end(),
+        [](const SisiJalur& a, const SisiJalur& b) {
+            if (a.jarakKm != b.jarakKm) {
+                return a.jarakKm < b.jarakKm;
+            }
+            if (a.u != b.u) {
+                return a.u < b.u;
+            }
+            return a.v < b.v;
+        }
+    );
+
+    DisjointSet himpunan(n);
+    vector<SisiJalur> jalurTerpilih;
+    int totalJarak = 0;
+
+    cout << "\nProses Algoritma Kruskal:\n";
+    cout << "------------------------------------------------------------\n";
+
+    int langkah = 1;
+    for (const auto& j : daftarJalur) {
+
+        cout << setw(2) << right << langkah++ << ". Titik " << j.u
+             << " - Titik " << j.v << " (" << j.jarakKm << " km) : ";
+
+        if (himpunan.gabung(j.u, j.v)) {
+            jalurTerpilih.push_back(j);
+            totalJarak += j.jarakKm;
+            cout << "DIPILIH\n";
+        } else {
+            cout << "dilewati (membentuk siklus)\n";
+        }
+
+        if (static_cast<int>(jalurTerpilih.size()) == n - 1) {
+            break;
+        }
+    }
+
+    if (static_cast<int>(jalurTerpilih.size()) != n - 1) {
+        cout << "\nGraf tidak terhubung sepenuhnya, MST tidak dapat dibentuk.\n";
+        return;
+    }
+
+    cout << left;
+    cout << "\n=== HASIL JALUR SHUTTLE BUS MINIMUM (MST) ===\n";
+    cout << "------------------------------------------------------------\n";
+    for (size_t i = 0; i < jalurTerpilih.size(); ++i) {
+        const auto& j = jalurTerpilih[i];
+        cout << i + 1 << ". Titik " << j.u << " (" << titik[j.u].nama << ")\n"
+             << "   <--> Titik " << j.v << " (" << titik[j.v].nama << ")"
+             << " : " << j.jarakKm << " km\n";
+    }
+    cout << "------------------------------------------------------------\n";
+    cout << "Jumlah jalur terpilih      : " << jalurTerpilih.size() << " jalur\n";
+    cout << "Total jarak shuttle minimum: " << totalJarak << " km\n";
+    cout << "Total jarak seluruh jalur  : " << totalSemuaJalur << " km\n";
+    cout << "Penghematan jarak          : " << totalSemuaJalur - totalJarak << " km\n";
+}
+
+// =====================================================
 // MENU UTAMA
 // =====================================================
 
@@ -759,6 +933,7 @@ int main() {
         cout << "4. Manajemen Itinerary & Booking (Soal 4)\n";
         cout << "5. Simulasi Rekomendasi Urutan Kunjungan Wisata (Soal 5)\n";
         cout << "6. Hitung Rute Terpendek & Biaya Transportasi (Soal 6)\n";
+        cout << "7. Perencanaan Jalur Shuttle Bus Wisata (Soal 7)\n";
         cout << "0. Keluar\n";
 
         cout << "Pilih Menu: ";
@@ -827,6 +1002,10 @@ int main() {
 
             case 6:
                 hitungRuteTerpendek();
+                break;
+
+            case 7:
+                perencanaanJalurShuttle();
                 break;
 
             case 0:

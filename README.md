@@ -1,11 +1,11 @@
 # OpenSorch
 - **Nama Kelompok:** OpenSorch	
 - **Anggota Kelompok:**
-  1. Jibran Diaz	251401006
-  2. Adrian Ricardo Sipahutar	251401069
-  3. Tengku Hafiz Novandi	251401039
-  4. M. Raffi Ghifari Razly	251401042
-  5. Albima Rasya	251401045
+1. Jibran Diaz	251401006
+2. Adrian Ricardo Sipahutar	251401069
+3. Tengku Hafiz Novandi	251401039
+4. M. Raffi Ghifari Razly	251401042
+5. Albima Rasya	251401045
 
 # NUSANTARA TOUR & TRAVEL
 ### Aplikasi Sistem Pariwisata dan Travel

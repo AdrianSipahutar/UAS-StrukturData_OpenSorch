@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <vector>
 #include <list>
@@ -114,9 +113,6 @@ void sortingPaket() {
 
     if (pilihan == 1) {
 
-        // Sorting berdasarkan kategori A-Z.
-        // Jika kategori sama, urutkan berdasarkan harga.
-
         sort(data.begin(), data.end(),
             [](const Package& a, const Package& b) {
 
@@ -134,8 +130,6 @@ void sortingPaket() {
 
     else if (pilihan == 2) {
 
-        // Sorting harga dari termurah ke termahal.
-
         sort(data.begin(), data.end(),
             [](const Package& a, const Package& b) {
                 return a.price < b.price;
@@ -147,8 +141,6 @@ void sortingPaket() {
     }
 
     else if (pilihan == 3) {
-
-        // Sorting harga dari termahal ke termurah.
 
         sort(data.begin(), data.end(),
             [](const Package& a, const Package& b) {
@@ -179,13 +171,9 @@ class HashTable {
 
 private:
 
-    // Ukuran tabel hash.
     static const int SIZE = 31;
-
-    // Menggunakan Separate Chaining.
     vector<list<Package>> table;
 
-    // Fungsi hash untuk menentukan indeks.
     int hashFunction(int id) {
 
         return id % SIZE;
@@ -194,14 +182,12 @@ private:
 
 public:
 
-    // Constructor untuk membuat Hash Table.
     HashTable() {
 
         table.resize(SIZE);
 
     }
 
-    // Memasukkan data paket ke Hash Table.
     void insert(Package p) {
 
         int index = hashFunction(p.id);
@@ -210,12 +196,10 @@ public:
 
     }
 
-    // Mencari paket berdasarkan ID.
     void search(int id) {
 
         int index = hashFunction(id);
 
-        // Memeriksa isi linked list pada indeks hash.
         for (const auto& p : table[index]) {
 
             if (p.id == id) {
@@ -566,7 +550,6 @@ void traversalDFS(const vector<vector<int>>& graf, const vector<TitikWisata>& ti
 }
 
 void simulasiRuteWisata() {
-    // Memetakan Titik 0 sebagai pusat dan 8 paket wisata dari packages sebagai Titik 1 s.d. 8
     vector<TitikWisata> titik;
     titik.push_back({0, "Bandara / Terminal Pusat"});
 
@@ -578,7 +561,6 @@ void simulasiRuteWisata() {
     int jumlahTitik = static_cast<int>(titik.size());
     vector<vector<int>> graf(jumlahTitik);
 
-    // Menyusun koneksi graf bercabang antar-titik wisata
     tambahJalur(graf, 0, 1);
     tambahJalur(graf, 0, 2);
     tambahJalur(graf, 0, 3);
@@ -615,6 +597,140 @@ void simulasiRuteWisata() {
 }
 
 // =====================================================
+// SOAL NOMOR 6
+// HITUNG RUTE TERPENDEK & BIAYA TRANSPORTASI (DIJKSTRA)
+// =====================================================
+
+struct JalurBerbobot {
+    int tujuan;
+    int jarakKm;
+};
+
+void tambahJalurBerbobot(vector<vector<JalurBerbobot>>& graf, int u, int v, int jarakKm) {
+    graf[u].push_back({v, jarakKm});
+    graf[v].push_back({u, jarakKm});
+}
+
+void hitungRuteTerpendek() {
+    const int TARIF_PER_KM = 3500;
+    const int INF = numeric_limits<int>::max();
+
+    // Menggunakan daftar titik wisata yang sama (Titik 0 s.d. Titik 8)
+    vector<TitikWisata> titik;
+    titik.push_back({0, "Bandara / Terminal Pusat"});
+
+    int jumlahDestinasi = min(8, static_cast<int>(packages.size()));
+    for (int i = 0; i < jumlahDestinasi; ++i) {
+        titik.push_back({packages[i].id, packages[i].name});
+    }
+
+    int n = static_cast<int>(titik.size());
+    vector<vector<JalurBerbobot>> graf(n);
+
+    // Menyusun graf berbobot (jarak dalam kilometer) beserta jalur alternatif
+    tambahJalurBerbobot(graf, 0, 1, 25);
+    tambahJalurBerbobot(graf, 0, 2, 40);
+    tambahJalurBerbobot(graf, 0, 3, 18);
+    tambahJalurBerbobot(graf, 1, 4, 15);
+    tambahJalurBerbobot(graf, 1, 5, 30);
+    tambahJalurBerbobot(graf, 2, 5, 12); // Jalur penghubung alternatif
+    tambahJalurBerbobot(graf, 2, 6, 10);
+    tambahJalurBerbobot(graf, 3, 7, 22);
+    tambahJalurBerbobot(graf, 3, 8, 14);
+    tambahJalurBerbobot(graf, 6, 7, 8);  // Jalur penghubung alternatif
+
+    cout << "\n============================================================\n";
+    cout << "    HITUNG RUTE TERPENDEK & BIAYA TRANSPORTASI (DIJKSTRA)\n";
+    cout << "============================================================\n";
+    cout << "Daftar Titik Lokasi Wisata:\n";
+    cout << "------------------------------------------------------------\n";
+    for (int i = 0; i < n; ++i) {
+        cout << "Titik " << i << " : " << titik[i].nama;
+        if (titik[i].idPaket != 0) {
+            cout << " (ID: " << titik[i].idPaket << ")";
+        }
+        cout << "\n";
+    }
+
+    cout << "\nDaftar Jalur & Jarak Antar Lokasi:\n";
+    cout << "------------------------------------------------------------\n";
+    for (int u = 0; u < n; ++u) {
+        for (const auto& edge : graf[u]) {
+            if (u < edge.tujuan) {
+                cout << "Titik " << u << " <--> Titik " << edge.tujuan
+                     << " : " << edge.jarakKm << " km\n";
+            }
+        }
+    }
+
+    int tujuan;
+    cout << "\nPilih nomor Titik Wisata tujuan (1 - " << n - 1 << "): ";
+    cin >> tujuan;
+
+    if (tujuan < 1 || tujuan >= n) {
+        cout << "\nNomor titik wisata tidak valid!\n";
+        return;
+    }
+
+    // Algoritma Dijkstra dari Titik 0
+    vector<int> jarak(n, INF);
+    vector<int> parent(n, -1);
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
+
+    jarak[0] = 0;
+    pq.push({0, 0});
+
+    while (!pq.empty()) {
+        int d = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (d > jarak[u]) {
+            continue;
+        }
+
+        for (const auto& edge : graf[u]) {
+            int v = edge.tujuan;
+            int bobot = edge.jarakKm;
+
+            if (jarak[u] != INF && jarak[u] + bobot < jarak[v]) {
+                jarak[v] = jarak[u] + bobot;
+                parent[v] = u;
+                pq.push({jarak[v], v});
+            }
+        }
+    }
+
+    if (jarak[tujuan] == INF) {
+        cout << "\nRute menuju Titik " << tujuan << " tidak ditemukan.\n";
+        return;
+    }
+
+    // Rekonstruksi jalur terpendek dari Titik 0 ke tujuan
+    vector<int> rute;
+    for (int curr = tujuan; curr != -1; curr = parent[curr]) {
+        rute.push_back(curr);
+    }
+    reverse(rute.begin(), rute.end());
+
+    long long totalBiaya = static_cast<long long>(jarak[tujuan]) * TARIF_PER_KM;
+
+    cout << "\n=== HASIL PERHITUNGAN RUTE TERPENDEK ===\n";
+    cout << "Asal           : Titik 0 (" << titik[0].nama << ")\n";
+    cout << "Tujuan         : Titik " << tujuan << " (" << titik[tujuan].nama << ")\n";
+    cout << "Rute Terpendek : ";
+    for (size_t i = 0; i < rute.size(); ++i) {
+        cout << "Titik " << rute[i] << " (" << titik[rute[i]].nama << ")";
+        if (i + 1 < rute.size()) {
+            cout << " -> ";
+        }
+    }
+    cout << "\nTotal Jarak    : " << jarak[tujuan] << " km\n";
+    cout << "Tarif per km   : Rp " << TARIF_PER_KM << "\n";
+    cout << "Estimasi Biaya : Rp " << totalBiaya << "\n";
+}
+
+// =====================================================
 // MENU UTAMA
 // =====================================================
 
@@ -625,11 +741,8 @@ int main() {
     unordered_map<int, Booking> riwayatBooking;
     int idBookingBerikutnya = 1001;
 
-    // Memasukkan seluruh paket ke Hash Table.
     for (const auto& p : packages) {
-
         hashTable.insert(p);
-
     }
 
     int pilihan;
@@ -645,6 +758,7 @@ int main() {
         cout << "3. Pencarian Paket berdasarkan Nama/Harga (Soal 3)\n";
         cout << "4. Manajemen Itinerary & Booking (Soal 4)\n";
         cout << "5. Simulasi Rekomendasi Urutan Kunjungan Wisata (Soal 5)\n";
+        cout << "6. Hitung Rute Terpendek & Biaya Transportasi (Soal 6)\n";
         cout << "0. Keluar\n";
 
         cout << "Pilih Menu: ";
@@ -709,6 +823,10 @@ int main() {
 
             case 5:
                 simulasiRuteWisata();
+                break;
+
+            case 6:
+                hitungRuteTerpendek();
                 break;
 
             case 0:
